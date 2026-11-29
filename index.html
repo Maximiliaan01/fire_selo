@@ -9,7 +9,11 @@
 <body>
   <main class="game-shell">
     <header class="hud" aria-label="Oyun bilgileri">
-      <div class="stat"><span>Puan</span><strong id="score">0</strong></div>
+      <div class="stat score-stat">
+        <span>Puan</span>
+        <strong id="score">0</strong>
+        <small id="elapsedTime" aria-label="Geçen süre">00:00</small>
+      </div>
       <button id="restart" class="restart" type="button" aria-label="Oyunu yeniden başlat">↻</button>
       <div class="right-hud">
         <div class="stat"><span id="secondStatLabel">Can</span><strong id="secondStat">10</strong></div>
@@ -36,7 +40,7 @@
           <div class="mode-list">
             <button class="mode-card" type="button" data-mode="hard">
               <span class="mode-icon">⚡</span>
-              <span class="mode-copy"><strong>Zorlu Mod</strong><small>Daha hızlı çıkışlar</small></span>
+              <span class="mode-copy"><strong>Zorlu Mod</strong><small>4 ıskalama hakkı</small></span>
               <span class="mode-arrow">›</span>
             </button>
             <button class="mode-card" type="button" data-mode="timed">
@@ -63,6 +67,7 @@
           <h2>Oyun Bitti</h2>
           <p>Toplam puan</p>
           <strong id="finalScore" class="final-score">0</strong>
+          <p id="finalSummary" class="final-summary"></p>
           <button id="playAgain" type="button">TEKRAR OYNA</button>
         </div>
       </div>

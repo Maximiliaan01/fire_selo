@@ -1,10 +1,12 @@
 const holesContainer = document.getElementById('holes');
 const scoreEl = document.getElementById('score');
+const elapsedTimeEl = document.getElementById('elapsedTime');
 const secondStatEl = document.getElementById('secondStat');
 const secondStatLabel = document.getElementById('secondStatLabel');
 const startScreen = document.getElementById('startScreen');
 const gameOver = document.getElementById('gameOver');
 const finalScore = document.getElementById('finalScore');
+const finalSummary = document.getElementById('finalSummary');
 const board = document.getElementById('board');
 const radioAudio = document.getElementById('radioAudio');
 const radioButton = document.getElementById('radioButton');
@@ -23,10 +25,14 @@ let trackIndex = 0;
 let score = 0;
 let lives = 10;
 let timeLeft = 30;
+let elapsedSeconds = 0;
+let gameStartedAt = 0;
 let selectedMode = 'survivor';
 let active = false;
 let spawnTimer = null;
 let countdownTimer = null;
+let elapsedTimer = null;
+let spawnDelay = 760;
 let hideTimers = new Map();
 
 for (let i = 0; i < 9; i++) {
@@ -48,6 +54,7 @@ const holes = [...document.querySelectorAll('.hole')];
 function startGame(mode = selectedMode) {
   clearInterval(spawnTimer);
   clearInterval(countdownTimer);
+  clearInterval(elapsedTimer);
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   selectedMode = mode;
@@ -57,15 +64,18 @@ function startGame(mode = selectedMode) {
   });
 
   score = 0;
-  lives = 10;
+  lives = selectedMode === 'hard' ? 4 : 10;
   timeLeft = 30;
+  elapsedSeconds = 0;
+  gameStartedAt = Date.now();
+  elapsedTimeEl.textContent = formatClock(elapsedSeconds);
   rewardOverlay.classList.add('hidden');
   gameOverImage.classList.add('hidden');
   active = true;
   scoreEl.textContent = score;
 
   if (selectedMode === 'timed') {
-    secondStatLabel.textContent = 'Süre';
+    secondStatLabel.textContent = 'Kalan';
     secondStatEl.textContent = timeLeft;
     countdownTimer = setInterval(() => {
       timeLeft--;
@@ -76,11 +86,12 @@ function startGame(mode = selectedMode) {
     secondStatLabel.textContent = 'Can';
     secondStatEl.textContent = lives;
   }
+  elapsedTimer = setInterval(updateElapsedTime, 250);
 
   startScreen.classList.add('hidden');
   gameOver.classList.add('hidden');
 
-  const spawnDelay = selectedMode === 'hard' ? 560 : selectedMode === 'timed' ? 420 : 700;
+  spawnDelay = selectedMode === 'hard' ? 660 : selectedMode === 'timed' ? 420 : getSurvivorSpawnDelay();
   spawnTimer = setInterval(() => {
     spawnCigarette();
     if (selectedMode === 'timed' && Math.random() < 0.42) spawnCigarette();
@@ -104,6 +115,33 @@ function spawnCigarette() {
   hideTimers.set(hole, timer);
 }
 
+function formatClock(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function updateElapsedTime() {
+  elapsedSeconds = Math.floor((Date.now() - gameStartedAt) / 1000);
+  elapsedTimeEl.textContent = formatClock(elapsedSeconds);
+}
+
+function getSurvivorSpawnDelay() {
+  const speedSteps = Math.floor(score / 20);
+  return Math.max(480, 760 - speedSteps * 35);
+}
+
+function updateSurvivorSpeed() {
+  if (selectedMode !== 'survivor') return;
+  const nextDelay = getSurvivorSpawnDelay();
+  if (nextDelay === spawnDelay) return;
+  spawnDelay = nextDelay;
+  clearInterval(spawnTimer);
+  spawnTimer = setInterval(() => {
+    spawnCigarette();
+  }, spawnDelay);
+}
+
 function hideCigarette(hole) {
   hole.classList.remove('up');
   hole.querySelector('.cigarette').classList.remove('burning');
@@ -124,6 +162,7 @@ function handleHolePress(event) {
     scoreEl.textContent = score;
 
     if (selectedMode === 'survivor' && score % 20 === 0) showReward();
+    updateSurvivorSpeed();
 
     const timer = hideTimers.get(hole);
     if (timer) clearTimeout(timer);
@@ -153,13 +192,18 @@ function showReward() {
 }
 
 function endGame() {
+  updateElapsedTime();
   active = false;
   clearInterval(spawnTimer);
   clearInterval(countdownTimer);
+  clearInterval(elapsedTimer);
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   holes.forEach(hole => hole.classList.remove('up'));
   finalScore.textContent = score;
+  const minutes = Math.floor(elapsedSeconds / 60);
+  const seconds = elapsedSeconds % 60;
+  finalSummary.textContent = `${minutes} dk ${String(seconds).padStart(2, '0')} sn içinde ${score} puan yaptın.`;
   if (selectedMode === 'hard' || lives <= 0) gameOverImage.classList.remove('hidden');
   else gameOverImage.classList.add('hidden');
   setTimeout(() => gameOver.classList.remove('hidden'), 260);
