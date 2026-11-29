@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Cigarette Pop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud" aria-label="Oyun bilgileri">
+      <div class="stat"><span>Puan</span><strong id="score">0</strong></div>
+      <button id="restart" class="restart" type="button" aria-label="Oyunu yeniden başlat">↻</button>
+      <div class="right-hud">
+        <div class="stat"><span id="secondStatLabel">Can</span><strong id="secondStat">10</strong></div>
+        <div class="radio-controls" aria-label="Radyo kontrolleri">
+          <span id="trackName" class="track-name" aria-live="polite">Radyo kapalı</span>
+          <div class="radio-buttons">
+            <button id="radioButton" class="radio-button" type="button" aria-label="Radyoyu başlat">▶</button>
+            <button id="nextTrackButton" class="next-track-button" type="button" aria-label="Sonraki şarkı">»</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section id="board" class="board" aria-label="Oyun alanı">
+      <div class="city city-back"></div>
+      <div class="city city-front"></div>
+      <div class="holes" id="holes"></div>
+
+      <div id="startScreen" class="overlay">
+        <div class="menu-card">
+          <div class="logo-cigarette"><span class="logo-filter"></span><span class="logo-flame">◆</span></div>
+          <h1>Cigarette<br />Pop</h1>
+          <p class="menu-subtitle">Bir mod seç ve oynamaya başla</p>
+          <div class="mode-list">
+            <button class="mode-card" type="button" data-mode="hard">
+              <span class="mode-icon">⚡</span>
+              <span class="mode-copy"><strong>Zorlu Mod</strong><small>Daha hızlı çıkışlar</small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="timed">
+              <span class="mode-icon">⏱</span>
+              <span class="mode-copy"><strong>Süreli Mod</strong><small>30 saniye içinde en yüksek puan</small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="survivor">
+              <span class="mode-icon">♥</span>
+              <span class="mode-copy"><strong>Survivor</strong><small>10 ıskalama hakkı</small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rewardOverlay" class="reward-overlay hidden" aria-live="polite">
+        <img src="assets/reward.jpe" alt="Özel ödül görseli" />
+      </div>
+
+      <div id="gameOver" class="overlay hidden">
+        <div class="overlay-card game-over-card">
+          <img id="gameOverImage" class="game-over-image hidden" src="assets/reward.jpe" alt="Oyundan resim" />
+          <h2>Oyun Bitti</h2>
+          <p>Toplam puan</p>
+          <strong id="finalScore" class="final-score">0</strong>
+          <button id="playAgain" type="button">TEKRAR OYNA</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="radioAudio" preload="metadata"></audio>
+  <script src="game.js"></script>
+</body>
+</html>
