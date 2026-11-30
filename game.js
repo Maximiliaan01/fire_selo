@@ -4,9 +4,13 @@ const elapsedTimeEl = document.getElementById('elapsedTime');
 const secondStatEl = document.getElementById('secondStat');
 const secondStatLabel = document.getElementById('secondStatLabel');
 const startScreen = document.getElementById('startScreen');
+const startCountdown = document.getElementById('startCountdown');
+const countdownNumber = document.getElementById('countdownNumber');
 const gameOver = document.getElementById('gameOver');
 const finalScore = document.getElementById('finalScore');
 const finalSummary = document.getElementById('finalSummary');
+const playerNameInput = document.getElementById('playerName');
+const nicknameStatus = document.getElementById('nicknameStatus');
 const board = document.getElementById('board');
 const radioAudio = document.getElementById('radioAudio');
 const radioButton = document.getElementById('radioButton');
@@ -23,7 +27,7 @@ const playlist = [
 let trackIndex = 0;
 
 let score = 0;
-let lives = 10;
+let lives = 7;
 let timeLeft = 30;
 let elapsedSeconds = 0;
 let gameStartedAt = 0;
@@ -31,9 +35,48 @@ let selectedMode = 'survivor';
 let active = false;
 let spawnTimer = null;
 let countdownTimer = null;
+let readyTimer = null;
 let elapsedTimer = null;
+let gameOverRevealTimer = null;
 let spawnDelay = 760;
 let hideTimers = new Map();
+let currentPlayerName = '';
+
+const leaderboardModes = ['survivor', 'timed', 'hard'];
+const leaderboardElements = Object.fromEntries(leaderboardModes.map(mode => [
+  mode,
+  {
+    list: document.getElementById(`${mode}Leaderboard`),
+    status: document.getElementById(`${mode}LeaderboardStatus`)
+  }
+]));
+const aiBenchmarks = {
+  survivor: {
+    nickname: 'Melih Turan AI',
+    score: 7939,
+    elapsed_seconds: 1800,
+    points_per_second: 4.4106,
+    isBenchmark: true
+  },
+  timed: {
+    nickname: 'Melih Turan AI',
+    score: 113,
+    elapsed_seconds: 30,
+    points_per_second: 3.7667,
+    isBenchmark: true
+  },
+  hard: {
+    nickname: 'Melih Turan AI',
+    score: 3328,
+    elapsed_seconds: 1800,
+    points_per_second: 1.8489,
+    isBenchmark: true
+  }
+};
+const supabaseConfig = window.SUPABASE_CONFIG || {};
+const supabaseUrl = (supabaseConfig.url || '').replace(/\/+$/, '');
+const supabaseAnonKey = supabaseConfig.anonKey || '';
+const leaderboardTable = 'game_scores';
 
 for (let i = 0; i < 9; i++) {
   const hole = document.createElement('div');
@@ -52,44 +95,77 @@ for (let i = 0; i < 9; i++) {
 const holes = [...document.querySelectorAll('.hole')];
 
 function startGame(mode = selectedMode) {
+  const playerName = playerNameInput.value.trim();
+  if (!playerName) {
+    nicknameStatus.textContent = 'Oynamak için önce rumuzunu yaz.';
+    playerNameInput.focus();
+    return;
+  }
+
+  currentPlayerName = playerName;
+  nicknameStatus.textContent = '';
+  try {
+    localStorage.setItem('cigarettePopPlayerName', playerName);
+  } catch (error) {
+    nicknameStatus.textContent = 'Rumuz bu cihazda saklanamadı.';
+    console.error('Rumuz kaydedilemedi:', error);
+  }
+
   clearInterval(spawnTimer);
   clearInterval(countdownTimer);
   clearInterval(elapsedTimer);
+  clearInterval(readyTimer);
+  clearTimeout(gameOverRevealTimer);
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   selectedMode = mode;
+  active = false;
   holes.forEach(hole => {
     hole.classList.remove('up');
     hole.querySelector('.cigarette').classList.remove('burning');
   });
 
   score = 0;
-  lives = selectedMode === 'hard' ? 4 : 10;
+  lives = selectedMode === 'hard' ? 4 : 7;
   timeLeft = 30;
   elapsedSeconds = 0;
-  gameStartedAt = Date.now();
+  secondStatLabel.textContent = selectedMode === 'timed' ? 'Kalan' : 'Can';
+  secondStatEl.textContent = selectedMode === 'timed' ? timeLeft : lives;
   elapsedTimeEl.textContent = formatClock(elapsedSeconds);
   rewardOverlay.classList.add('hidden');
   gameOverImage.classList.add('hidden');
-  active = true;
   scoreEl.textContent = score;
+  startCountdown.classList.remove('hidden');
+  countdownNumber.textContent = '3';
+
+  startScreen.classList.add('hidden');
+  gameOver.classList.add('hidden');
+
+  let countdown = 3;
+  readyTimer = setInterval(() => {
+    countdown--;
+    if (countdown === 0) {
+      clearInterval(readyTimer);
+      startCountdown.classList.add('hidden');
+      beginRound();
+      return;
+    }
+    countdownNumber.textContent = String(countdown);
+  }, 1000);
+}
+
+function beginRound() {
+  active = true;
+  gameStartedAt = Date.now();
 
   if (selectedMode === 'timed') {
-    secondStatLabel.textContent = 'Kalan';
-    secondStatEl.textContent = timeLeft;
     countdownTimer = setInterval(() => {
       timeLeft--;
       secondStatEl.textContent = timeLeft;
       if (timeLeft <= 0) endGame();
     }, 1000);
-  } else {
-    secondStatLabel.textContent = 'Can';
-    secondStatEl.textContent = lives;
   }
   elapsedTimer = setInterval(updateElapsedTime, 250);
-
-  startScreen.classList.add('hidden');
-  gameOver.classList.add('hidden');
 
   spawnDelay = selectedMode === 'hard' ? 660 : selectedMode === 'timed' ? 420 : getSurvivorSpawnDelay();
   spawnTimer = setInterval(() => {
@@ -128,7 +204,7 @@ function updateElapsedTime() {
 
 function getSurvivorSpawnDelay() {
   const speedSteps = Math.floor(score / 20);
-  return Math.max(480, 760 - speedSteps * 35);
+  return Math.max(220, 760 - speedSteps * 60);
 }
 
 function updateSurvivorSpeed() {
@@ -192,6 +268,7 @@ function showReward() {
 }
 
 function endGame() {
+  if (!active) return;
   updateElapsedTime();
   active = false;
   clearInterval(spawnTimer);
@@ -206,7 +283,139 @@ function endGame() {
   finalSummary.textContent = `${minutes} dk ${String(seconds).padStart(2, '0')} sn içinde ${score} puan yaptın.`;
   if (selectedMode === 'hard' || lives <= 0) gameOverImage.classList.remove('hidden');
   else gameOverImage.classList.add('hidden');
-  setTimeout(() => gameOver.classList.remove('hidden'), 260);
+  gameOverRevealTimer = setTimeout(() => gameOver.classList.remove('hidden'), 260);
+  submitScore();
+}
+
+function getLeaderboardOrder(mode) {
+  return mode === 'survivor'
+    ? 'points_per_second.desc,score.desc,elapsed_seconds.asc'
+    : 'score.desc,elapsed_seconds.asc';
+}
+
+function setLeaderboardStatus(mode, message) {
+  leaderboardElements[mode].status.textContent = message;
+}
+
+function renderLeaderboard(mode, rows) {
+  const { list, status } = leaderboardElements[mode];
+  list.replaceChildren();
+
+  status.textContent = '';
+  rows.forEach((row, index) => {
+    const item = document.createElement('li');
+    const player = document.createElement('span');
+    const rank = document.createElement('b');
+    const metric = document.createElement('strong');
+    rank.textContent = `${index + 1}.`;
+    player.textContent = row.nickname;
+    if (row.isBenchmark) {
+      const note = document.createElement('small');
+      note.textContent = `AI · ${mode === 'timed' ? '30 sn' : '30 dk'}`;
+      player.appendChild(note);
+    }
+    metric.textContent = mode === 'survivor'
+      ? `${Number(row.points_per_second).toFixed(2)} puan/sn`
+      : `${row.score} puan`;
+    item.append(rank, player, metric);
+    list.appendChild(item);
+  });
+}
+
+async function loadLeaderboard(mode) {
+  const { list } = leaderboardElements[mode];
+  if (!supabaseUrl || !supabaseAnonKey) {
+    renderLeaderboard(mode, [aiBenchmarks[mode]]);
+    setLeaderboardStatus(mode, 'Çevrimiçi sıralama için Supabase ayarı gerekli.');
+    return;
+  }
+
+  const params = new URLSearchParams({
+    select: 'nickname,score,elapsed_seconds,points_per_second',
+    mode: `eq.${mode}`,
+    order: getLeaderboardOrder(mode),
+    limit: '5'
+  });
+
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/${leaderboardTable}?${params}`, {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`
+      }
+    });
+    if (!response.ok) throw new Error(`Supabase yanıtı: ${response.status}`);
+    const leaderboard = [...await response.json(), aiBenchmarks[mode]];
+    leaderboard.sort((first, second) => {
+      if (mode === 'survivor') {
+        return Number(second.points_per_second) - Number(first.points_per_second)
+          || second.score - first.score
+          || first.elapsed_seconds - second.elapsed_seconds;
+      }
+      return second.score - first.score || first.elapsed_seconds - second.elapsed_seconds;
+    });
+    renderLeaderboard(mode, leaderboard.slice(0, 5));
+  } catch (error) {
+    renderLeaderboard(mode, [aiBenchmarks[mode]]);
+    setLeaderboardStatus(mode, 'Çevrimiçi skorlar yüklenemedi; AI rekoru gösteriliyor.');
+    console.error(`${mode} sıralaması yüklenemedi:`, error);
+  }
+}
+
+function loadLeaderboards() {
+  return Promise.all(leaderboardModes.map(loadLeaderboard));
+}
+
+async function submitScore() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    setLeaderboardStatus(selectedMode, 'Skor kaydedilmedi: Supabase ayarı gerekli.');
+    return;
+  }
+
+  const payload = {
+    nickname: currentPlayerName,
+    mode: selectedMode,
+    score,
+    elapsed_seconds: Math.max(elapsedSeconds, 1)
+  };
+
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/${leaderboardTable}`, {
+      method: 'POST',
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error(`Supabase yanıtı: ${response.status}`);
+    await loadLeaderboard(selectedMode);
+  } catch (error) {
+    setLeaderboardStatus(selectedMode, 'Skor kaydedilemedi. Bağlantı ve Supabase ayarlarını kontrol et.');
+    console.error('Skor kaydedilemedi:', error);
+  }
+}
+
+function returnToMenu() {
+  active = false;
+  clearInterval(spawnTimer);
+  clearInterval(countdownTimer);
+  clearInterval(elapsedTimer);
+  clearInterval(readyTimer);
+  clearTimeout(gameOverRevealTimer);
+  hideTimers.forEach(clearTimeout);
+  hideTimers.clear();
+  holes.forEach(hole => {
+    hole.classList.remove('up');
+    hole.querySelector('.cigarette').classList.remove('burning');
+  });
+  startCountdown.classList.add('hidden');
+  rewardOverlay.classList.add('hidden');
+  gameOver.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  loadLeaderboards();
 }
 
 board.addEventListener('pointerdown', event => {
@@ -259,3 +468,26 @@ document.querySelectorAll('.mode-card').forEach(button => {
 });
 document.getElementById('playAgain').addEventListener('click', () => startGame(selectedMode));
 document.getElementById('restart').addEventListener('click', () => startGame(selectedMode));
+document.getElementById('returnToMenu').addEventListener('click', returnToMenu);
+document.getElementById('backToMenu').addEventListener('click', returnToMenu);
+
+playerNameInput.addEventListener('input', () => {
+  const playerName = playerNameInput.value.trim();
+  nicknameStatus.textContent = '';
+  if (!playerName) return;
+  try {
+    localStorage.setItem('cigarettePopPlayerName', playerName);
+  } catch (error) {
+    nicknameStatus.textContent = 'Rumuz bu cihazda saklanamadı.';
+    console.error('Rumuz kaydedilemedi:', error);
+  }
+});
+
+try {
+  playerNameInput.value = localStorage.getItem('cigarettePopPlayerName') || '';
+} catch (error) {
+  nicknameStatus.textContent = 'Kayıtlı rumuz okunamadı; lütfen yeniden yaz.';
+  console.error('Rumuz okunamadı:', error);
+}
+
+loadLeaderboards();

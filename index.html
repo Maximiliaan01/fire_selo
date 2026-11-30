@@ -14,9 +14,12 @@
         <strong id="score">0</strong>
         <small id="elapsedTime" aria-label="Geçen süre">00:00</small>
       </div>
-      <button id="restart" class="restart" type="button" aria-label="Oyunu yeniden başlat">↻</button>
+      <div class="header-actions">
+        <button id="restart" class="restart" type="button" aria-label="Oyunu yeniden başlat">↻</button>
+        <button id="returnToMenu" class="menu-button" type="button" aria-label="Ana menüye dön">⌂</button>
+      </div>
       <div class="right-hud">
-        <div class="stat"><span id="secondStatLabel">Can</span><strong id="secondStat">10</strong></div>
+        <div class="stat"><span id="secondStatLabel">Can</span><strong id="secondStat">7</strong></div>
         <div class="radio-controls" aria-label="Radyo kontrolleri">
           <span id="trackName" class="track-name" aria-live="polite">Radyo kapalı</span>
           <div class="radio-buttons">
@@ -37,6 +40,9 @@
           <div class="logo-cigarette"><span class="logo-filter"></span><span class="logo-flame">◆</span></div>
           <h1>Cigarette<br />Pop</h1>
           <p class="menu-subtitle">Bir mod seç ve oynamaya başla</p>
+          <label class="nickname-label" for="playerName">Rumuzun</label>
+          <input id="playerName" class="nickname-input" type="text" maxlength="16" autocomplete="nickname" placeholder="Rumuzunu yaz" />
+          <small id="nicknameStatus" class="nickname-status" aria-live="polite"></small>
           <div class="mode-list">
             <button class="mode-card" type="button" data-mode="hard">
               <span class="mode-icon">⚡</span>
@@ -50,11 +56,35 @@
             </button>
             <button class="mode-card" type="button" data-mode="survivor">
               <span class="mode-icon">♥</span>
-              <span class="mode-copy"><strong>Survivor</strong><small>10 ıskalama hakkı</small></span>
+              <span class="mode-copy"><strong>Survivor</strong><small>7 ıskalama hakkı</small></span>
               <span class="mode-arrow">›</span>
             </button>
           </div>
+          <section class="leaderboards" aria-label="Mod sıralamaları">
+            <h2>Sıralama · İlk 5</h2>
+            <div class="leaderboard-grid">
+              <section class="leaderboard" aria-labelledby="survivorLeaderboardTitle">
+                <h3 id="survivorLeaderboardTitle">Survivor <small>Puan/sn</small></h3>
+                <ol id="survivorLeaderboard" class="leaderboard-list"></ol>
+                <p id="survivorLeaderboardStatus" class="leaderboard-status" aria-live="polite"></p>
+              </section>
+              <section class="leaderboard" aria-labelledby="timedLeaderboardTitle">
+                <h3 id="timedLeaderboardTitle">Süreli <small>Puan</small></h3>
+                <ol id="timedLeaderboard" class="leaderboard-list"></ol>
+                <p id="timedLeaderboardStatus" class="leaderboard-status" aria-live="polite"></p>
+              </section>
+              <section class="leaderboard" aria-labelledby="hardLeaderboardTitle">
+                <h3 id="hardLeaderboardTitle">Zorlu <small>Puan</small></h3>
+                <ol id="hardLeaderboard" class="leaderboard-list"></ol>
+                <p id="hardLeaderboardStatus" class="leaderboard-status" aria-live="polite"></p>
+              </section>
+            </div>
+          </section>
         </div>
+      </div>
+
+      <div id="startCountdown" class="countdown-overlay hidden" aria-live="assertive">
+        <span id="countdownNumber">3</span>
       </div>
 
       <div id="rewardOverlay" class="reward-overlay hidden" aria-live="polite">
@@ -69,12 +99,14 @@
           <strong id="finalScore" class="final-score">0</strong>
           <p id="finalSummary" class="final-summary"></p>
           <button id="playAgain" type="button">TEKRAR OYNA</button>
+          <button id="backToMenu" class="secondary-action" type="button">ANA MENÜ</button>
         </div>
       </div>
     </section>
   </main>
 
   <audio id="radioAudio" preload="metadata"></audio>
+  <script src="supabase-config.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
