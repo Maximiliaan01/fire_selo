@@ -17,12 +17,22 @@ const radioButton = document.getElementById('radioButton');
 const nextTrackButton = document.getElementById('nextTrackButton');
 const trackName = document.getElementById('trackName');
 const rewardOverlay = document.getElementById('rewardOverlay');
+const rewardImage = document.getElementById('rewardImage');
 const gameOverImage = document.getElementById('gameOverImage');
+const gameImages = [
+  'assets/Melih-Turan.png',
+  'assets/Melih-Turan-2.png',
+  'assets/Melih-Turan-3.png',
+  'assets/Melih-Turan-4.png'
+];
+let currentGameImage = 0;
 
 const playlist = [
   { src: 'assets/Neset-Ertas-Ah-Yalan-Dunya.mp3', name: 'Neşet Ertaş · Ah Yalan Dünya', title: 'Ah Yalan Dünya' },
   { src: 'assets/Kivircik-Ali-Isirgan-Otu.mp3', name: 'Kıvırcık Ali · Isırgan Otu', title: 'Isırgan Otu' },
-  { src: 'assets/Ahmet-Kaya-Kum-Gibi.mp3', name: 'Ahmet Kaya · Kum Gibi', title: 'Kum Gibi' }
+  { src: 'assets/Ahmet-Kaya-Kum-Gibi.mp3', name: 'Ahmet Kaya · Kum Gibi', title: 'Kum Gibi' },
+  { src: 'assets/Latif-Dogan-Zeynebim.mp3', name: 'Latif Doğan · Zeynebim', title: 'Zeynebim' },
+  { src: 'assets/Manifest-Toz-Pembe.mp3', name: 'Manifest · Toz Pembe', title: 'Toz Pembe' }
 ];
 let trackIndex = 0;
 
@@ -38,6 +48,7 @@ let countdownTimer = null;
 let readyTimer = null;
 let elapsedTimer = null;
 let gameOverRevealTimer = null;
+let rewardTimer = null;
 let spawnDelay = 760;
 let hideTimers = new Map();
 let currentPlayerName = '';
@@ -67,7 +78,7 @@ const aiBenchmarks = {
   },
   hard: {
     nickname: 'Melih Turan AI',
-    score: 3328,
+    score: 1000,
     elapsed_seconds: 1800,
     points_per_second: 1.8489,
     isBenchmark: true
@@ -116,6 +127,7 @@ function startGame(mode = selectedMode) {
   clearInterval(elapsedTimer);
   clearInterval(readyTimer);
   clearTimeout(gameOverRevealTimer);
+  clearTimeout(rewardTimer);
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   selectedMode = mode;
@@ -126,6 +138,8 @@ function startGame(mode = selectedMode) {
   });
 
   score = 0;
+  currentGameImage = 0;
+  updateGameImages();
   lives = selectedMode === 'hard' ? 4 : 7;
   timeLeft = 30;
   elapsedSeconds = 0;
@@ -133,7 +147,6 @@ function startGame(mode = selectedMode) {
   secondStatEl.textContent = selectedMode === 'timed' ? timeLeft : lives;
   elapsedTimeEl.textContent = formatClock(elapsedSeconds);
   rewardOverlay.classList.add('hidden');
-  gameOverImage.classList.add('hidden');
   scoreEl.textContent = score;
   startCountdown.classList.remove('hidden');
   countdownNumber.textContent = '3';
@@ -237,7 +250,7 @@ function handleHolePress(event) {
     score++;
     scoreEl.textContent = score;
 
-    if (selectedMode === 'survivor' && score % 20 === 0) showReward();
+    if (score % 20 === 0) showReward();
     updateSurvivorSpeed();
 
     const timer = hideTimers.get(hole);
@@ -263,8 +276,17 @@ function missShot() {
 }
 
 function showReward() {
+  clearTimeout(rewardTimer);
+  updateGameImages();
+  currentGameImage = (currentGameImage + 1) % gameImages.length;
   rewardOverlay.classList.remove('hidden');
-  setTimeout(() => rewardOverlay.classList.add('hidden'), 1400);
+  rewardTimer = setTimeout(() => rewardOverlay.classList.add('hidden'), 3000);
+}
+
+function updateGameImages() {
+  const image = gameImages[currentGameImage];
+  rewardImage.src = image;
+  gameOverImage.src = image;
 }
 
 function endGame() {
@@ -274,6 +296,8 @@ function endGame() {
   clearInterval(spawnTimer);
   clearInterval(countdownTimer);
   clearInterval(elapsedTimer);
+  clearTimeout(rewardTimer);
+  rewardOverlay.classList.add('hidden');
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   holes.forEach(hole => hole.classList.remove('up'));
@@ -281,8 +305,6 @@ function endGame() {
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
   finalSummary.textContent = `${minutes} dk ${String(seconds).padStart(2, '0')} sn içinde ${score} puan yaptın.`;
-  if (selectedMode === 'hard' || lives <= 0) gameOverImage.classList.remove('hidden');
-  else gameOverImage.classList.add('hidden');
   gameOverRevealTimer = setTimeout(() => gameOver.classList.remove('hidden'), 260);
   submitScore();
 }
@@ -405,6 +427,7 @@ function returnToMenu() {
   clearInterval(elapsedTimer);
   clearInterval(readyTimer);
   clearTimeout(gameOverRevealTimer);
+  clearTimeout(rewardTimer);
   hideTimers.forEach(clearTimeout);
   hideTimers.clear();
   holes.forEach(hole => {

@@ -291,8 +291,7 @@ body {
   background:rgba(29,25,21,.68);
   backdrop-filter:blur(5px);
 }
-.reward-overlay.hidden,
-.game-over-image.hidden { display:none; }
+.reward-overlay.hidden { display:none; }
 .reward-overlay img {
   max-width:min(78vw,420px);
   max-height:68dvh;
