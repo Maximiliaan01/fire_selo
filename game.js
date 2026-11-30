@@ -250,7 +250,7 @@ function handleHolePress(event) {
     score++;
     scoreEl.textContent = score;
 
-    if (score % 20 === 0) showReward();
+    if (selectedMode !== 'timed' && score % 20 === 0) showReward();
     updateSurvivorSpeed();
 
     const timer = hideTimers.get(hole);
